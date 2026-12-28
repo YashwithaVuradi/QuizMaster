@@ -1,0 +1,437 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>QuizMaster Admin Dashboard</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            padding: 30px 15px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+            box-sizing: border-box;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        form label {
+            display: block;
+            text-align: left;
+            font-weight: bold;
+            margin-top: 15px;
+            color: #444;
+        }
+
+        form input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            margin-top: 12px;
+        }
+
+        .question-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: left;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .question-card h4 {
+            color: #333;
+            margin-top: 0;
+        }
+
+        .question-card p {
+            color: #555;
+            margin: 8px 0;
+        }
+
+        .delete-button {
+            background: #e74c3c;
+            width: auto;
+            padding: 10px 20px;
+        }
+
+        .delete-button:hover {
+            background: #c0392b;
+        }
+
+        .view-button {
+            margin-bottom: 15px;
+        }
+
+        #message {
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .logout-button {
+            background: #555;
+        }
+
+        .logout-button:hover {
+            background: #333;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+
+            .section {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>QuizMaster</h1>
+        <h2>Admin Dashboard</h2>
+
+        <!-- ADD QUESTION SECTION -->
+        <div class="section">
+
+            <h3>Add New Question</h3>
+
+            <form id="questionForm">
+
+                <label for="question">Question:</label>
+                <input type="text" id="question"
+                       placeholder="Enter your question"
+                       required>
+
+                <label for="option1">Option A:</label>
+                <input type="text" id="option1"
+                       placeholder="Enter option A"
+                       required>
+
+                <label for="option2">Option B:</label>
+                <input type="text" id="option2"
+                       placeholder="Enter option B"
+                       required>
+
+                <label for="option3">Option C:</label>
+                <input type="text" id="option3"
+                       placeholder="Enter option C"
+                       required>
+
+                <label for="option4">Option D:</label>
+                <input type="text" id="option4"
+                       placeholder="Enter option D"
+                       required>
+
+                <label for="correctAnswer">
+                    Correct Answer (A, B, C or D):
+                </label>
+
+                <input type="text"
+                       id="correctAnswer"
+                       placeholder="Example: A"
+                       maxlength="1"
+                       required>
+
+                <button type="submit">Add Question</button>
+
+            </form>
+
+            <p id="message"></p>
+
+        </div>
+
+        <!-- VIEW QUESTIONS SECTION -->
+        <div class="section">
+
+            <h3>Manage Questions</h3>
+
+            <button class="view-button"
+                    onclick="loadQuestions()">
+                View All Questions
+            </button>
+
+            <div id="questionList">
+                <p>Click View All Questions to display questions.</p>
+            </div>
+
+        </div>
+
+        <button class="logout-button" onclick="logout()">
+            Logout
+        </button>
+
+    </div>
+
+    <script>
+
+        const form = document.getElementById("questionForm");
+        const message = document.getElementById("message");
+
+        // ADD QUESTION
+        form.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const correctAnswer =
+                document.getElementById("correctAnswer")
+                .value.trim().toUpperCase();
+
+            if (!["A", "B", "C", "D"].includes(correctAnswer)) {
+                message.innerText =
+                    "Correct answer must be A, B, C or D.";
+
+                message.style.color = "red";
+                return;
+            }
+
+            const questionData = {
+
+                question: document.getElementById("question").value.trim(),
+
+                optionA: document.getElementById("option1").value.trim(),
+
+                optionB: document.getElementById("option2").value.trim(),
+
+                optionC: document.getElementById("option3").value.trim(),
+
+                optionD: document.getElementById("option4").value.trim(),
+
+                correctAnswer: correctAnswer
+
+            };
+
+            try {
+
+                message.innerText = "Adding question...";
+                message.style.color = "#667eea";
+
+                const response = await fetch(
+                    "http://localhost:8081/questions/add",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(questionData)
+                    }
+                );
+
+                const result = await response.text();
+
+                if (response.ok) {
+
+                    message.innerText =
+                        "Question added successfully!";
+
+                    message.style.color = "green";
+
+                    form.reset();
+
+                    loadQuestions();
+
+                } else {
+
+                    message.innerText =
+                        "Server error (" + response.status + "): " + result;
+
+                    message.style.color = "red";
+
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                message.innerText =
+                    "Connection error: " + error.message;
+
+                message.style.color = "red";
+
+            }
+
+        });
+
+
+        // VIEW ALL QUESTIONS
+        async function loadQuestions() {
+
+            const list = document.getElementById("questionList");
+
+            list.innerHTML = "<p>Loading questions...</p>";
+
+            try {
+
+                const response = await fetch(
+                    "http://localhost:8081/questions/all"
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Server returned status " + response.status
+                    );
+                }
+
+                const questions = await response.json();
+
+                list.innerHTML = "";
+
+                if (questions.length === 0) {
+
+                    list.innerHTML =
+                        "<p>No questions available.</p>";
+
+                    return;
+
+                }
+
+                questions.forEach(function(q) {
+
+                    const item = document.createElement("div");
+
+                    item.className = "question-card";
+
+                    const questionTitle = document.createElement("h4");
+
+                    questionTitle.innerText =
+                        "Question " + q.id + ": " + q.question;
+
+                    item.appendChild(questionTitle);
+
+                    const optionA = document.createElement("p");
+                    optionA.innerText = "A. " + q.optionA;
+
+                    const optionB = document.createElement("p");
+                    optionB.innerText = "B. " + q.optionB;
+
+                    const optionC = document.createElement("p");
+                    optionC.innerText = "C. " + q.optionC;
+
+                    const optionD = document.createElement("p");
+                    optionD.innerText = "D. " + q.optionD;
+
+                    item.appendChild(optionA);
+                    item.appendChild(optionB);
+                    item.appendChild(optionC);
+                    item.appendChild(optionD);
+
+                    const deleteButton = document.createElement("button");
+
+                    deleteButton.innerText = "Delete Question";
+
+                    deleteButton.className = "delete-button";
+
+                    deleteButton.onclick = function() {
+                        deleteQuestion(q.id);
+                    };
+
+                    item.appendChild(deleteButton);
+
+                    list.appendChild(item);
+
+                });
+
+            } catch (error) {
+
+                console.error(error);
+
+                list.innerText =
+                    "Error loading questions: " + error.message;
+
+            }
+
+        }
+
+
+        // DELETE QUESTION
+        async function deleteQuestion(id) {
+
+            const confirmDelete = confirm(
+                "Are you sure you want to delete this question?"
+            );
+
+            if (!confirmDelete) {
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    "http://localhost:8081/questions/delete/" + id,
+                    {
+                        method: "DELETE"
+                    }
+                );
+
+                if (response.ok) {
+
+                    alert("Question deleted successfully!");
+
+                    loadQuestions();
+
+                } else {
+
+                    alert(
+                        "Failed to delete question. Server status: " +
+                        response.status
+                    );
+
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                alert("Connection error: " + error.message);
+
+            }
+
+        }
+
+
+        // LOGOUT
+        function logout() {
+
+            window.location.href = "login.html";
+
+        }
+
+    </script>
+
+</body>
+</html>
+```

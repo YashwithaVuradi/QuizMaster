@@ -1,0 +1,66 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster Student Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <script src="js/auth.js"></script>
+    <div class="container">
+
+        <h1>QuizMaster</h1>
+        <h2>Student Dashboard</h2>
+
+        <h3 id="welcomeMessage">Welcome, Student!</h3>
+
+        <p id="studentEmail"></p>
+
+        <p>Ready to test your knowledge?</p>
+
+        <div class="dashboard-buttons">
+
+            <button onclick="startQuiz()">Start Quiz</button>
+
+            <button onclick="viewHistory()">View Quiz History</button>
+
+            <button onclick="logout()">Logout</button>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        // Get logged-in student's email
+        const email = localStorage.getItem("studentEmail");
+
+        if (email) {
+            document.getElementById("studentEmail").innerText =
+                "Logged in as: " + email;
+        } else {
+            document.getElementById("studentEmail").innerText =
+                "No student logged in.";
+        }
+
+        function startQuiz() {
+            window.location.href = "quiz.html";
+        }
+
+        function viewHistory() {
+            window.location.href = "history.html";
+        }
+
+        function logout() {
+            localStorage.removeItem("studentEmail");
+            window.location.href = "login.html";
+        }
+
+    </script>
+
+</body>
+</html>
+```

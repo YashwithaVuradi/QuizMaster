@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster - Quiz Result</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <script src="js/auth.js"></script>
+    <div class="container">
+
+        <h1>QuizMaster</h1>
+        <h2>Quiz Result</h2>
+
+        <div class="result-box">
+
+            <h3 id="studentEmail">Student</h3>
+
+            <h2 id="score">Score: 0</h2>
+
+            <p id="totalQuestions">Total Questions: 0</p>
+
+            <h3 id="percentage">Percentage: 0%</h3>
+
+            <h2 id="status"></h2>
+
+        </div>
+
+        <button onclick="retakeQuiz()">Take Quiz Again</button>
+
+        <button onclick="goDashboard()">Student Dashboard</button>
+
+    </div>
+
+    <script>
+
+        const resultData = localStorage.getItem("quizResult");
+
+        if (resultData) {
+
+            const result = JSON.parse(resultData);
+
+            const score = Number(result.score);
+            const total = Number(result.totalQuestions);
+
+            const percentage = total > 0
+                ? Math.round((score / total) * 100)
+                : 0;
+
+            document.getElementById("studentEmail").innerText =
+                "Student: " + (result.studentEmail || "Student");
+
+            document.getElementById("score").innerText =
+                "Score: " + score;
+
+            document.getElementById("totalQuestions").innerText =
+                "Total Questions: " + total;
+
+            document.getElementById("percentage").innerText =
+                "Percentage: " + percentage + "%";
+
+            if (percentage >= 50) {
+
+                document.getElementById("status").innerText =
+                    "Congratulations! You Passed 🎉";
+
+                document.getElementById("status").style.color = "green";
+
+            } else {
+
+                document.getElementById("status").innerText =
+                    "Keep Practicing! You Failed 😔";
+
+                document.getElementById("status").style.color = "red";
+
+            }
+
+        } else {
+
+            document.getElementById("studentEmail").innerText =
+                "No Quiz Result Found";
+
+            document.getElementById("score").innerText = "";
+
+            document.getElementById("totalQuestions").innerText =
+                "Please take a quiz first.";
+
+            document.getElementById("percentage").innerText = "";
+
+            document.getElementById("status").innerText = "";
+
+        }
+
+        function retakeQuiz() {
+            window.location.href = "quiz.html";
+        }
+
+        function goDashboard() {
+            window.location.href = "student-dashboard.html";
+        }
+
+    </script>
+
+</body>
+</html>
+

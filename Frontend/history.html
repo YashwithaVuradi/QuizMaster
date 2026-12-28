@@ -1,0 +1,140 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster - Quiz History</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <script src="js/auth.js"></script>
+    <div class="container">
+
+        <h1>QuizMaster</h1>
+        <h2>Quiz History</h2>
+
+        <label for="email">Student Email:</label>
+        <input type="email" id="email"
+               placeholder="Enter registered email">
+
+        <button onclick="loadHistory()">View History</button>
+
+        <p id="message"></p>
+
+        <table border="1" cellpadding="10"
+               style="width:100%; border-collapse:collapse;">
+
+            <thead>
+                <tr>
+                    <th>Attempt</th>
+                    <th>Score</th>
+                    <th>Total Questions</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+
+            <tbody id="historyTable">
+            </tbody>
+
+        </table>
+
+        <br>
+
+        <button onclick="goDashboard()">
+            Back to Dashboard
+        </button>
+
+    </div>
+
+    <script>
+
+        const API_URL = "http://localhost:8081";
+
+        async function loadHistory() {
+
+            const email = document.getElementById("email").value.trim();
+
+            const message = document.getElementById("message");
+
+            const table = document.getElementById("historyTable");
+
+            if (!email) {
+                message.innerText = "Please enter your registered email.";
+                return;
+            }
+
+            message.innerText = "Loading quiz history...";
+            table.innerHTML = "";
+
+            try {
+
+                const response = await fetch(
+                    API_URL + "/results/history?email=" +
+                    encodeURIComponent(email)
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch quiz history.");
+                }
+
+                const history = await response.json();
+
+                if (!Array.isArray(history) || history.length === 0) {
+
+                    message.innerText = "No quiz history found.";
+                    return;
+
+                }
+
+                message.innerText = "Quiz history loaded successfully!";
+
+                history.forEach((result, index) => {
+
+                    const row = document.createElement("tr");
+
+                    const score = result.score ?? 0;
+
+                    const total = result.totalQuestions ??
+                                 result.total ??
+                                 result.numberOfQuestions ??
+                                 "-";
+
+                    const date = result.date ??
+                                result.createdAt ??
+                                result.attemptDate ??
+                                result.timestamp ??
+                                "-";
+
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${score}</td>
+                        <td>${total}</td>
+                        <td>${date}</td>
+                    `;
+
+                    table.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                message.innerText =
+                    "Unable to load history. Check your backend.";
+
+                console.error(error);
+
+            }
+
+        }
+
+        function goDashboard() {
+            window.location.href = "student-dashboard.html";
+        }
+
+    </script>
+
+</body>
+</html>
+```

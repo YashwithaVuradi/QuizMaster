@@ -1,0 +1,290 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster - Take Quiz</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .container {
+            width: 90%;
+            max-width: 650px;
+            box-sizing: border-box;
+        }
+
+        .question-box {
+            text-align: left;
+            margin: 25px 0;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+
+        .question-box h3 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .options label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .options label:hover {
+            background: #eef0ff;
+            border-color: #667eea;
+        }
+
+        .options input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .options label:has(input:checked) {
+            background: #e8ebff;
+            border-color: #667eea;
+        }
+
+        button {
+            margin-top: 12px;
+        }
+
+        #message {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <script src="js/auth.js"></script>
+
+    <div class="container">
+
+        <h1>QuizMaster</h1>
+        <h2>Online Quiz</h2>
+
+        <p id="message">Loading questions...</p>
+
+        <form id="quizForm">
+
+            <div id="quizContainer"></div>
+
+            <button type="submit" id="submitBtn" style="display:none;">
+                Submit Quiz
+            </button>
+
+        </form>
+
+        <button onclick="goDashboard()">Back to Dashboard</button>
+
+    </div>
+
+    <script>
+
+        const API_URL = "http://localhost:8081";
+
+        let questions = [];
+
+        const quizContainer = document.getElementById("quizContainer");
+        const message = document.getElementById("message");
+        const submitBtn = document.getElementById("submitBtn");
+
+        // Fetch questions from backend
+        async function loadQuestions() {
+
+            try {
+
+                const response = await fetch(API_URL + "/questions/all");
+
+                if (!response.ok) {
+                    throw new Error("Unable to fetch questions");
+                }
+
+                questions = await response.json();
+
+                if (questions.length === 0) {
+                    message.innerText = "No questions available.";
+                    return;
+                }
+
+                message.innerText = "Select one answer for each question.";
+
+                displayQuestions();
+
+                submitBtn.style.display = "block";
+
+            } catch (error) {
+
+                message.innerText =
+                    "Unable to load questions. Please check whether the backend is running.";
+
+                console.error(error);
+
+            }
+
+        }
+
+        // Display questions and options
+        function displayQuestions() {
+
+            quizContainer.innerHTML = "";
+
+            questions.forEach((q, index) => {
+
+                const questionDiv = document.createElement("div");
+
+                questionDiv.className = "question-box";
+
+                questionDiv.innerHTML = `
+                    <h3>Q${index + 1}. ${q.question || q.questionText}</h3>
+
+                    <div class="options">
+
+                        <label>
+                            <input type="radio" name="question${q.id}" value="A">
+                            <span>A. ${q.optionA}</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="question${q.id}" value="B">
+                            <span>B. ${q.optionB}</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="question${q.id}" value="C">
+                            <span>C. ${q.optionC}</span>
+                        </label>
+
+                        <label>
+                            <input type="radio" name="question${q.id}" value="D">
+                            <span>D. ${q.optionD}</span>
+                        </label>
+
+                    </div>
+                `;
+
+                quizContainer.appendChild(questionDiv);
+
+            });
+
+        }
+
+        // Submit quiz answers
+        document.getElementById("quizForm").addEventListener("submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const answers = {};
+
+                let attempted = 0;
+
+                questions.forEach(q => {
+
+                    const selected = document.querySelector(
+                        `input[name="question${q.id}"]:checked`
+                    );
+
+                    if (selected) {
+                        answers[q.id] = selected.value;
+                        attempted++;
+                    }
+
+                });
+
+                if (attempted === 0) {
+                    alert("Please answer at least one question.");
+                    return;
+                }
+
+                // Get logged-in student's email
+                const studentEmail = localStorage.getItem("studentEmail");
+
+                if (!studentEmail) {
+                    alert("Please login first!");
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.innerText = "Submitting...";
+
+                try {
+
+                    const response = await fetch(API_URL + "/results/submit", {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            studentEmail: studentEmail,
+                            answers: answers
+                        })
+
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(errorText);
+                    }
+
+                    const result = await response.json();
+
+                    // Save result for result.html
+                    localStorage.setItem("quizResult", JSON.stringify({
+                        score: result.score,
+                        totalQuestions: result.totalQuestions,
+                        studentEmail: result.studentEmail
+                    }));
+
+                    window.location.href = "result.html";
+
+                } catch (error) {
+
+                    alert("Quiz submission failed: " + error.message);
+
+                    console.error(error);
+
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "Submit Quiz";
+
+                }
+
+            }
+        );
+
+        function goDashboard() {
+            window.location.href = "student-dashboard.html";
+        }
+
+        loadQuestions();
+
+    </script>
+
+</body>
+</html>
+```
